@@ -98,11 +98,9 @@ details{margin-top:6px}
     <div id="nameBox" style="display:none"><label>الاسم</label><input id="nm" maxlength="40" placeholder="اسمك" autocomplete="name"></div>
     <label>البريد الإلكتروني</label>
     <input id="id" maxlength="100" autocapitalize="off" spellcheck="false" type="email" dir="ltr" autocomplete="email" placeholder="name@email.com">
-    <label>رقم الهاتف</label>
-    <input id="ph" maxlength="11" type="tel" dir="ltr" autocomplete="tel" placeholder="07XXXXXXXXX">
-    <label>الرقم السري</label>
-    <div class="pw"><input id="pw" maxlength="64" type="password" dir="ltr" autocomplete="current-password" placeholder="8 أحرف أو أكثر"><button onclick="eye()" aria-label="إظهار">👁️</button></div>
-    <div id="pw2Box" style="display:none"><label>تأكيد الرقم السري</label><input id="pw2" maxlength="64" type="password" dir="ltr" autocomplete="new-password"><label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;color:var(--tx)"><input type="checkbox" id="cons" style="width:20px;height:20px;flex:none"><span style="font-size:13px;line-height:1.6">أوافق على استخدام اسمي وإيميلي ورقمي لتأكيد حسابي فقط.</span></label></div>
+    
+    
+    <div id="pw2Box" style="display:none"><label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;color:var(--tx)"><input type="checkbox" id="cons" style="width:20px;height:20px;flex:none"><span style="font-size:13px;line-height:1.6">أوافق على استخدام اسمي وإيميلي ورقمي لتأكيد حسابي فقط.</span></label></div>
     <div class="err" id="err"></div>
     <button class="btn" id="go" onclick="submitLogin()">إرسال رمز التحقق</button>
     <p class="note">🔒 بياناتك محمية ولا نشاركها مع أي جهة</p>
@@ -212,16 +210,12 @@ function toast(t){var e=$('toast');e.textContent=t;e.className='toast on';setTim
 function mode(m){M=m;$('tL').className=m==='L'?'on':'';$('tR').className=m==='R'?'on':'';$('nameBox').style.display=$('pw2Box').style.display=m==='R'?'block':'none';$('go').textContent=m==='L'?'إرسال رمز التحقق':'إنشاء الحساب وإرسال الرمز';$('err').textContent=''}
 function eye(){var p=$('pw');p.type=p.type==='password'?'text':'password'}
 function submitLogin(){
-  var em=$('id').value.trim(),ph=$('ph').value.trim(),pw=$('pw').value,e='';
+  var em=$('id').value.trim().toLowerCase(),e='';
   if(M==='R'&&!$('nm').value.trim())e='اكتب اسمك';
   else if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))e='البريد الإلكتروني غير صحيح';
-  else if(!/^07[3-9]\d{8}$/.test(ph))e='رقم الهاتف لازم يكون عراقي مثل 07701234567';
-  else if(pw.length<8)e='الرقم السري لازم 8 أحرف أو أكثر';
-  else if(M==='R'&&(!/\d/.test(pw)||!/[A-Za-z\u0600-\u06FF]/.test(pw)||/^(.)\1+$/.test(pw)||WEAK.indexOf(pw.toLowerCase())>-1))e='الرقم السري ضعيف: استخدم حروف وأرقام وتجنب الشائع';
   else if(M==='R'&&!$('cons').checked)e='وافق على استخدام بياناتك لتأكيد الحساب';
-  else if(M==='R'&&pw!==$('pw2').value)e='الرقمان السريان غير متطابقين';
   $('err').textContent=e;if(e)return;
-  pend={em:em,ph:ph,name:M==='R'?$('nm').value.trim():''};sendOtp();
+  pend={em:em,name:M==='R'?$('nm').value.trim():''};sendOtp();
 }
 function go(s){
   document.querySelectorAll('.scr').forEach(function(x){x.className='scr'});$(s).className='scr on';
@@ -343,8 +337,42 @@ var pend=null,code='',exp=0,tries=0,tmr=null,oi=document.querySelectorAll('.oi')
 P.shield='<path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>';
 document.querySelector('[data-si=shield]').innerHTML=sv(P.shield);
 function mask(x){return x.indexOf('@')>-1?x.slice(0,2)+'***'+x.slice(x.indexOf('@')):x.slice(0,2)+'******'+x.slice(-3)}
-function sendOtp(){var nw=Date.now();SENDS=SENDS.filter(function(t){return nw-t<9e5});if(SENDS.length>=3){toast('تجاوزت عدد الطلبات، انتظر 15 دقيقة');return}SENDS.push(nw);code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);exp=Date.now()+300000;tries=0;oi.forEach(function(x){x.value=''});$('oe').textContent='';$('otpMsg').textContent='أرسلنا رمزاً من 6 أرقام إلى '+'بريدك '+mask(pend.em)+' ورقمك '+mask(pend.ph);$('demo').textContent='وضع تجريبي: لا يوجد خادم لإرسال الرسائل بعد. رمزك الآن: '+code;go('otp');oi[0].focus();var left=60;$('rb').style.display='none';clearInterval(tmr);$('rs').textContent='إعادة الإرسال بعد 60 ثانية';tmr=setInterval(function(){left--;if(left<=0){clearInterval(tmr);$('rs').textContent='';$('rb').style.display='block'}else $('rs').textContent='إعادة الإرسال بعد '+left+' ثانية'},1000)}
-function verifyOtp(){var v=[].map.call(oi,function(x){return x.value}).join('');if(v.length<6){$('oe').textContent='أدخل الرمز كاملاً';return}if(Date.now()>exp){$('oe').textContent='انتهت صلاحية الرمز، اطلب رمزاً جديداً';return}if(tries>=5){$('oe').textContent='تجاوزت عدد المحاولات، اطلب رمزاً جديداً';return}if(v!==code){tries++;$('oe').textContent='الرمز غير صحيح (المحاولات المتبقية: '+(5-tries)+')';oi.forEach(function(x){x.value=''});oi[0].focus();return}clearInterval(tmr);code='';$('demo').textContent='';$('hi').textContent=pend.name||'أهلاً بك';ACC={name:pend.name||'طالب',em:pend.em,ph:pend.ph};pend=null;wipe();go('home')}
+var SB={url:'https://qqcrvtwdnktrrftqmdeo.supabase.co',key:'sb_publishable_YaAyAG3TjWNZr5IwLxqIwg_yKpoaFN2'},TOKEN=null;
+function sb(path,body){return fetch(SB.url+path,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB.key},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,s:r.status,j:j}})})}
+function sendOtp(){
+  var nw=Date.now();SENDS=SENDS.filter(function(t){return nw-t<9e5});if(SENDS.length>=3){toast('تجاوزت عدد الطلبات، انتظر 15 دقيقة');return}SENDS.push(nw);
+  $('go').disabled=true;$('oe').textContent='';
+  sb('/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:pend.em,create_user:true,data:{name:pend.name}}).then(function(r){
+    $('go').disabled=false;
+    if(!r.ok){var m=r.s===429?'طلبات كثيرة، انتظر قليلاً وحاول مرة ثانية':'تعذر إرسال الرمز. تأكد من الإيميل وحاول مرة ثانية';$('err').textContent=m;toast(m);return}
+    tries=0;oi.forEach(function(x){x.value=''});$('demo').style.display='none';
+    $('otpMsg').textContent='أرسلنا رسالة إلى بريدك '+mask(pend.em)+'. افتح الإيميل واضغط على رابط الدخول، أو أدخل الرمز هنا إذا وصلك رمز.';go('otp');oi[0].focus();
+    var left=60;$('rb').style.display='none';clearInterval(tmr);$('rs').textContent='إعادة الإرسال بعد 60 ثانية';
+    tmr=setInterval(function(){left--;if(left<=0){clearInterval(tmr);$('rs').textContent='';$('rb').style.display='block'}else $('rs').textContent='إعادة الإرسال بعد '+left+' ثانية'},1000)
+  }).catch(function(){$('go').disabled=false;$('err').textContent='لا يوجد اتصال بالإنترنت'})
+}
+function verifyOtp(){
+  var v=[].map.call(oi,function(x){return x.value}).join('');
+  if(v.length<6){$('oe').textContent='أدخل الرمز كاملاً';return}
+  if(tries>=5){$('oe').textContent='تجاوزت عدد المحاولات، اطلب رمزاً جديداً';return}
+  $('oe').textContent='جارٍ التحقق...';
+  sb('/auth/v1/verify',{type:'email',email:pend.em,token:v}).then(function(r){
+    if(!r.ok||!r.j.access_token){tries++;$('oe').textContent='الرمز غير صحيح أو انتهت صلاحيته (المحاولات المتبقية: '+Math.max(0,5-tries)+')';oi.forEach(function(x){x.value=''});oi[0].focus();return}
+    clearInterval(tmr);TOKEN=r.j.access_token;
+    var u=(r.j.user&&r.j.user.user_metadata&&r.j.user.user_metadata.name)||pend.name||'طالب';
+    $('oe').textContent='';$('hi').textContent=u;ACC={name:u,em:pend.em,ph:''};pend=null;wipe();go('home')
+  }).catch(function(){$('oe').textContent='لا يوجد اتصال بالإنترنت'})
+}
+(function(){
+  var h=location.hash;if(h.indexOf('access_token=')<0&&h.indexOf('error=')<0)return;
+  var p=new URLSearchParams(h.slice(1)),t=p.get('access_token');
+  history.replaceState(null,'',location.pathname+location.search);
+  if(!t){toast('الرابط منتهي أو مستخدم، اطلب رابطاً جديداً');return}
+  fetch(SB.url+'/auth/v1/user',{headers:{apikey:SB.key,Authorization:'Bearer '+t}}).then(function(r){return r.json()}).then(function(u){
+    if(!u||!u.email)throw 0;TOKEN=t;var n=(u.user_metadata&&u.user_metadata.name)||'طالب';
+    ACC={name:n,em:u.email,ph:''};$('hi').textContent=n;go('home');toast('تم تسجيل الدخول')
+  }).catch(function(){toast('تعذر تسجيل الدخول بالرابط')})
+})();
 oi.forEach(function(e,i){e.addEventListener('input',function(){e.value=e.value.replace(/\D/g,'').slice(0,1);if(e.value&&oi[i+1])oi[i+1].focus();if([].every.call(oi,function(x){return x.value}))verifyOtp()});e.addEventListener('keydown',function(ev){if(ev.key==='Backspace'&&!e.value&&oi[i-1])oi[i-1].focus()});e.addEventListener('paste',function(ev){var t=(ev.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(t){ev.preventDefault();oi.forEach(function(x,j){x.value=t[j]||''});oi[Math.min(t.length,5)].focus();if(t.length===6)verifyOtp()}})});
 /* الحماية */
 var SENDS=[],idle=null,WEAK=['12345678','123456789','1234567890','password','password1','qwertyui','11111111','00000000','iloveyou','12341234','987654321','abc12345'];
@@ -352,7 +380,7 @@ P.exit='<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 8l4 4-4 4M20 12H9"/>
 document.querySelector('[data-si=exit]').innerHTML=sv(P.exit);
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function wipe(){['pw','pw2','id','ph','nm','tx','fq'].forEach(function(i){var e=$(i);if(e)e.value=''});if($('cons'))$('cons').checked=false;document.querySelectorAll('.oi').forEach(function(x){x.value=''})}
-function out(){ACC={name:'طالب',em:'',ph:''};wipe();pend=null;code='';ST=null;W=[];clearInterval(tmr);$('nav').style.display='none';$('chat').innerHTML='<div class="m b">هلا بيك! أني مساعدك الدراسي. شنو تحتاج اليوم؟</div>';$('sg').style.display='';$('dr').innerHTML='';$('sch').innerHTML='';$('gn').innerHTML='';go('login');toast('تم تسجيل الخروج')}
+function out(){TOKEN=null;ACC={name:'طالب',em:'',ph:''};wipe();pend=null;code='';ST=null;W=[];clearInterval(tmr);$('nav').style.display='none';$('chat').innerHTML='<div class="m b">هلا بيك! أني مساعدك الدراسي. شنو تحتاج اليوم؟</div>';$('sg').style.display='';$('dr').innerHTML='';$('sch').innerHTML='';$('gn').innerHTML='';go('login');toast('تم تسجيل الخروج')}
 function arm(){clearTimeout(idle);idle=setTimeout(function(){if($('login').className.indexOf('on')<0&&$('otp').className.indexOf('on')<0){out();toast('خرجنا من حسابك لعدم النشاط، حماية لبياناتك')}else arm()},600000)}
 ['click','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,arm,{passive:true})});arm();
 /* الحساب والإعدادات */
